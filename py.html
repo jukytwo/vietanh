@@ -1,0 +1,58 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Máy chạy Python</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; child-src blob:; frame-src 'none'; connect-src 'none'; img-src 'none'; style-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex,nofollow"></head><body><script>
+/* Khung ngoài: cùng nguồn với trang học, chỉ chuyển thư, không chạy mã của học sinh.
+   Khung trong: sandbox chỉ có allow-scripts nên không có nguồn, không có localStorage; thừa hưởng CSP ở trên nên được eval mà không ra mạng được.
+   Mã Python chạy trong một Worker của khung trong, quá giờ thì khung trong tắt hẳn Worker đó. */
+(function(){
+"use strict";
+var P=window.parent;if(P===window)return;
+/* ---- phần chạy Skulpt, đưa nguyên văn vào Worker ---- */
+function may(g,gui){
+ var cho=null,TRAN=100000;
+ return function(m){
+  if(m.t==="tra"){if(cho&&cho.id===m.id){var c=cho;cho=null;c.xong(String(m.v))}return}
+  if(m.t!=="chay")return;
+  var Sk=g.Sk,id=m.id,q=m.inputs?m.inputs.slice():null,buf="",doi="",luc=0,day=false;
+  function day_(){if(doi){gui({t:"in",id:id,s:doi});doi="";luc=Date.now()}}
+  function them(s){if(day)return;if(buf.length+s.length>TRAN){s=s.slice(0,TRAN-buf.length)+"\n…";day=true}buf+=s;doi+=s;if(Date.now()-luc>50)day_()}
+  Sk.configure({output:them,read:function(f){if(Sk.builtinFiles===undefined||Sk.builtinFiles.files[f]===undefined)throw "File not found: '"+f+"'";return Sk.builtinFiles.files[f]},
+   inputfun:function(p){p=p||"";if(q){var v=q.length?q.shift():"";if(m.echo!==false)them(p+v+"\n");return v}
+    day_();var t0=Date.now();return new Promise(function(xong){cho={id:id,xong:function(v){Sk.execStart=new Date(+Sk.execStart+Date.now()-t0);them(p+v+"\n");xong(v)}};gui({t:"hoi",id:id,p:String(p)})})},
+   inputfunTakesPrompt:true,execLimit:m.limit,__future__:Sk.python3});
+  gui({t:"bat",id:id});
+  Sk.misceval.asyncToPromise(function(){return Sk.importMainWithBody("<stdin>",false,m.code,true)}).then(function(){day_();gui({t:"xong",id:id,out:buf})},function(e){day_();gui({t:"xong",id:id,out:buf,err:String(e&&e.toString?e.toString():e)})})}}
+/* ---- khung trong ---- */
+function trong(may){
+ var cha=window.parent,sk=null,W=null,U=null,tai=null,viec=null,dh=null,con=0,moc=0;
+ function gui(m){m.cv=1;cha.postMessage(m,"*")}
+ function hen(ms){clearTimeout(dh);con=ms;moc=Date.now();dh=setTimeout(het,ms)}
+ function het(){var v=viec;if(!v)return;tat();gui({t:"xong",id:v.id,out:v.out,err:v.bat?"TimeLimitError: Program exceeded run time limit.":"CV: may khong khoi dong",app:!v.bat})}
+ function tat(){clearTimeout(dh);viec=null;if(W&&W.terminate)W.terminate();W=null}
+ function nhan(m){if(!viec||m.id!==viec.id)return;
+  if(m.t==="bat"){viec.bat=true;hen(viec.limit+1500)}
+  else if(m.t==="in"){viec.out+=m.s;gui(m)}
+  else if(m.t==="hoi"){clearTimeout(dh);con-=Date.now()-moc;gui(m)}
+  else if(m.t==="xong"){clearTimeout(dh);viec=null;gui(m)}}
+ function taiCho(){ /* máy không cho mở Worker: chạy ngay trong khung này, chỉ còn giới hạn thời gian của Skulpt */
+  if(!tai){var s=document.createElement("script");s.textContent=sk;document.head.appendChild(s);tai=may(window,nhan)}W={postMessage:tai}}
+ function mo(){if(W)return;try{if(!U)U=URL.createObjectURL(new Blob([sk,"\n;var __m=("+may+")(self,function(m){postMessage(m)});onmessage=function(e){__m(e.data)};"],{type:"text/javascript"}));
+   var w=new Worker(U);w.onmessage=function(e){if(w===W)nhan(e.data)};w.onerror=function(e){if(w!==W)return;e.preventDefault();var v=viec;if(v&&!v.bat){W=null;taiCho();W.postMessage(v.m)}else if(v){tat();gui({t:"xong",id:v.id,out:v.out,err:"CV: "+(e.message||"worker"),app:true})}};W=w}
+  catch(x){taiCho()}}
+ addEventListener("message",function(e){if(e.source!==cha)return;var m=e.data;if(!m||m.cv!==1)return;
+  if(m.t==="sk"){sk=String(m.s);gui({t:"co"});return}
+  if(m.t==="chay"){if(sk===null)return;tat0();viec={id:m.id,limit:m.limit,out:"",bat:false,m:m};mo();hen(20000);W.postMessage(m);return}
+  if(m.t==="tra"&&viec&&m.id===viec.id){hen(Math.max(500,con));W&&W.postMessage(m)}
+  if(m.t==="dung")het()});
+ function tat0(){if(viec)tat()}
+ gui({t:"san"})}
+var f=document.createElement("iframe");f.setAttribute("sandbox","allow-scripts");f.title="Python";
+f.srcdoc='<!doctype html><html><head><meta charset="utf-8"></head><body><script>('+trong+")("+may+")<\/script></body></html>";
+var LOAI={san:1,co:1,"in":1,hoi:1,xong:1};
+addEventListener("message",function(e){var m=e.data;if(!m||m.cv!==1)return;
+ if(e.source===f.contentWindow){if(e.origin!=="null"||!LOAI[m.t])return;
+  var r={cv:1,t:m.t};if(typeof m.id==="number")r.id=m.id;["s","p","out","err"].forEach(function(k){if(typeof m[k]==="string")r[k]=m[k]});if(m.app===true)r.app=true;P.postMessage(r,location.origin)}
+ else if(e.source===P&&e.origin===location.origin)f.contentWindow.postMessage(m,"*")});
+document.body.appendChild(f);
+})();
+</script></body></html>
