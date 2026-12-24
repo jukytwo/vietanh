@@ -1,7 +1,7 @@
 /* Góc học tập: dùng được khi không có mạng. Trang lưu sẵn; clip chỉ lưu khi bấm tải. Mọi nội dung đều đã mã hoá.
    Tệp chính (app.bin, app_basic.bin) nằm ở kho riêng gh-bin, khóa theo mã trong ver.json (12 byte đầu của tệp):
    mã không đổi thì không tải lại, đổi vỏ không mất tệp, bản cũ chỉ bị xóa khi bản mới đã lưu xong. */
-const VER="722543da9d",APP="gh-app-"+VER,FONT="gh-font",CLIP="gh-clips",BIN="gh-bin",NGHE="gh-nghe",NGHE_TOI_DA=60;
+const VER="152f70d002",APP="gh-app-"+VER,FONT="gh-font",CLIP="gh-clips",BIN="gh-bin",NGHE="gh-nghe",NGHE_TOI_DA=60;
 const CORE=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","favicon.png"];
 const CHINH=["app.bin","app_basic.bin"],GOC=new URL("./",self.location).href;
 self.addEventListener("install",e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:"no-cache"}))).then(()=>c.add(new Request("py.html",{cache:"no-cache"})).catch(()=>{}))).then(()=>self.skipWaiting()))});
